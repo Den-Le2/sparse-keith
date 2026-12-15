@@ -1,0 +1,37 @@
+name = "sparse_keith"
+defaultTargets = ["Main"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+
+[[lean_lib]]
+name = "CoreKeith"
+[[lean_lib]]
+name = "Exact"
+[[lean_lib]]
+name = "Bounds"
+[[lean_lib]]
+name = "CBounds"
+[[lean_lib]]
+name = "MainTerm"
+[[lean_lib]]
+name = "Prop33"
+[[lean_lib]]
+name = "Sec4a"
+[[lean_lib]]
+name = "Sec4b"
+[[lean_lib]]
+name = "Sec4c"
+[[lean_lib]]
+name = "Sec4d"
+[[lean_lib]]
+name = "Sec4e"
+[[lean_lib]]
+name = "Sec4f"
+[[lean_lib]]
+name = "Sec4g"
+[[lean_lib]]
+name = "Sec4h"
+[[lean_lib]]
+name = "Main"

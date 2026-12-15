@@ -1,0 +1,600 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{newunicodechar}
+\newunicodechar{ℕ}{\ensuremath{\mathbb{N}}}
+\newunicodechar{∀}{\ensuremath{\forall}}
+\newunicodechar{∃}{\ensuremath{\exists}}
+\newunicodechar{→}{\ensuremath{\to}}
+\newunicodechar{≤}{\ensuremath{\le}}
+\newunicodechar{≠}{\ensuremath{\ne}}
+\newunicodechar{∑}{\ensuremath{\Sigma}}
+\newunicodechar{∈}{\ensuremath{\in}}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Finiteness of Keith numbers with few nonzero digits},
+            pdfauthor={Dennis Lee}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\newcommand{\cnt}{\operatorname{cnt}}
+
+\title{Finiteness of Keith numbers with few nonzero digits}
+\author{Dennis Lee}
+\date{December 15, 2026}
+
+\begin{document}
+
+\begin{abstract}
+For every fixed $k$ there are only finitely many Keith numbers in base $10$
+whose decimal expansion has at most $k$ nonzero digits, and an upper bound for
+their size is effectively computable. This complements the theorem of Klazar
+and Luca that there are only finitely many repdigit Keith numbers. The key
+step is an exact generating-function formula for the Keith sequence, which
+removes the dimension-dependent dominant root of the $d$-bonacci recurrence
+and reduces the problem to linear forms in the logarithms of the fixed
+numbers $2$ and $10$. Matveev's lower bound, applied inductively along the
+positions of the nonzero digits, then bounds the number of digits.
+The whole argument has been formalized in Lean~4 with Mathlib, with
+Matveev's theorem as the only added axiom. The research, the proofs and
+the formalization were produced with substantial assistance from the AI
+system Claude; this is described in a dedicated section.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+A $d$-digit number $N$ ($d\ge 2$) with decimal digits $a_0a_1\cdots a_{d-1}$,
+read from the most significant digit, is a \emph{Keith number} if $N$ occurs
+in the sequence
+\[
+K_n = a_n \quad (0\le n<d), \qquad K_n = K_{n-1}+K_{n-2}+\cdots+K_{n-d}\quad (n\ge d).
+\]
+For example $197$ is a Keith number: $1,9,7,17,33,57,107,197$. Keith numbers
+were introduced by M.~Keith in 1987 \cite{Keith}. It is not known whether
+there are infinitely many of them. Klazar and Luca \cite{KL} proved that the
+Keith numbers have asymptotic density zero and that there are only finitely
+many repdigit Keith numbers; Bravo, Guzm\'an and Luca \cite{BGL} showed that
+there are none. We prove a finiteness statement for a different, \emph{sparse}
+class.
+
+For a digit string $a$ of length $d$ write $\cnt(a)=\#\{j<d : a_j\ne 0\}$.
+
+\begin{theorem}\label{thm:main}
+Fix $k\ge 1$. There is an effectively computable $D(k)$ such that no Keith
+number with $d\ge D(k)$ digits has at most $k$ nonzero digits. In particular,
+Keith numbers with at most $k$ nonzero digits are finite in number.
+\end{theorem}
+
+\subsection*{Method}
+The obstacle in applying Baker's theory to Keith numbers is that the dominant
+root $\alpha_d$ of $x^d=x^{d-1}+\cdots+1$ changes with $d$. In
+Section~\ref{sec:exact} we write $K_m$ exactly as a combination of powers of
+$2$ weighted by binomial coefficients, using
+$(1-2x+x^{d+1})\sum K_nx^n=P(x)$. In Section~\ref{sec:main} we extract the
+main term $2^{t-d}Y$ with relative error $O_k(d^2 2^{-d})$. In
+Section~\ref{sec:proof} the Keith condition becomes a family of linear forms
+in $\log 10$, $\log 2$ and the logarithm of a rational number; Matveev's
+theorem and an induction over truncation points bound $d$.
+Section~\ref{sec:lean} describes the Lean formalization.
+
+\subsection*{Conventions}
+All indices are $0$-based, matching the formalization. We write
+$S=\sum_{j<d}a_j$ for the digit sum, and $S_0=9k$ for the a priori bound
+$S\le 9\cnt(a)\le S_0$. Logarithms are natural.
+
+\section{An exact formula for the Keith sequence}\label{sec:exact}
+
+\begin{lemma}\label{lem:rec}
+For $t\ge d$ we have $K_{t+1}+K_{t-d}=2K_t$.
+\end{lemma}
+
+\begin{proof}
+For $t\ge d$, $K_{t+1}=\sum_{j=1}^{d}K_{t+1-j}$ and $K_t=\sum_{j=1}^{d}K_{t-j}$.
+Subtracting gives $K_{t+1}-K_t=K_t-K_{t-d}$.
+\end{proof}
+
+Put $a_{-1}=0$ and
+\[
+Q_q = a_q-2a_{q-1}\quad(0\le q<d),\qquad Q_d=S-2a_{d-1}.
+\]
+Define integers $c_n$ by $c_0=1$ and $c_{n+1}=2c_n-[n\ge d]\,c_{n-d}$, where
+$[\cdot]$ is the Iverson bracket. These are the coefficients of
+$1/(1-2x+x^{d+1})$; equivalently
+$c_n=\sum_{r\ge 0}(-1)^r\binom{n-rd}{r}2^{n-r(d+1)}$, the sum running over
+$r$ with $n-r(d+1)\ge 0$.
+
+\begin{proposition}\label{prop:exact}
+For every $m\ge 0$,
+\[
+K_m=\sum_{q=0}^{\min(m,d)} Q_q\,c_{m-q}.
+\]
+\end{proposition}
+
+\begin{proof}
+Write $R_m$ for the right-hand side. For $m<d$ we have $c_n=2^n$ for $n\le m$,
+and $\sum_{q\le m}(a_q-2a_{q-1})2^{m-q}$ telescopes to $a_m=K_m$. For $m=d$ the
+same telescoping gives $2a_{d-1}$ from the terms $q<d$, and adding
+$Q_d c_0=S-2a_{d-1}$ gives $S=K_d$. For $m\ge d$, every $q\le d$ satisfies
+$m-q\ge 0$, and the recurrence for $c$ gives $R_{m+1}=2R_m-R_{m-d}$; by
+Lemma~\ref{lem:rec}, $K$ satisfies the same recurrence, so $K_m=R_m$ for all
+$m$ by strong induction.
+\end{proof}
+
+Equivalently, $(1-2x+x^{d+1})\sum_n K_nx^n=\sum_{q\le d}Q_qx^q$.
+
+\section{The main term and the error estimate}\label{sec:main}
+
+\begin{lemma}[range of $t$]\label{lem:range}
+Let $d\ge 2$ and $S\ge 1$.
+\begin{enumerate}
+\item $K$ is non-decreasing from index $d-1$ on, $K_{t+1}\le 2K_t$ for $t\ge d$,
+and $K_t\le S\,2^{t-d}$ for $t\ge d$.
+\item $K_{d+2j}\ge 2^j$ for all $j\ge 0$. Consequently, if $K_t<10^d$ then $t<9d$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) For $t+1\ge d$ the sum defining $K_{t+1}$ contains $K_t$. The bound
+$K_{t+1}\le 2K_t$ follows from Lemma~\ref{lem:rec}, and $K_d=S$ gives the
+third claim by induction. (2) For $t+2\ge d$ the sum defining $K_{t+2}$
+contains $K_{t+1}+K_t\ge 2K_t$. If $t\ge 9d$ then
+$K_t\ge K_{9d}\ge 2^{4d}=16^d>10^d$.
+\end{proof}
+
+\begin{lemma}\label{lem:c}
+Let $\mu_n=2^n-[n\ge d+1]\,(n-d)\,2^{n-d-1}$. For all $n$,
+\[
+0< c_n\le 2^n,\qquad 2^d\,(2^n-c_n)\le n\,2^n,
+\]
+\[
+0\le c_n-\mu_n\le n^2\,2^n/4^d .
+\]
+\end{lemma}
+
+\begin{proof}
+By induction, $c$ is non-decreasing and positive: $c_{n+1}-c_n=c_n-[n\ge d]c_{n-d}\ge 0$.
+Hence $c_{n+1}\le 2c_n$ and $c_n\le 2^n$. The deficit $e_n=2^n-c_n$ satisfies
+$e_{n+1}=2e_n+[n\ge d]c_{n-d}$ with $c_{n-d}\le 2^{n-d}$, which gives
+$2^de_n\le n2^n$. Finally a direct computation shows
+$(c_{n+1}-\mu_{n+1})=2(c_n-\mu_n)+[n\ge d]\,e_{n-d}$, and the stated bound
+follows by induction from $4^d e_{n-d}\le 2^d(n-d)2^{n-d}\le n2^n$.
+\end{proof}
+
+\begin{lemma}[telescoping]\label{lem:tele}
+Let $d\ge 1$ and put $W'_t=\sum_{j<d}a_j2^{t-d-1-j}$. Then
+\begin{align*}
+\sum_{q\le d}Q_q2^{t-q}&=S\,2^{t-d} &&(t\ge d),\\
+\sum_{q\le d}Q_q\,(t-q-d)\,2^{t-q-d-1}&=W'_t+(t-2d)\,S\,2^{t-2d-1} &&(t\ge 2d+1).
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+Both identities follow by induction on the number of terms with $q<d$:
+$\sum_{q<m}(a_q-2a_{q-1})2^{t-q}=a_{m-1}2^{t+1-m}$, and
+\[
+\sum_{q<m}(a_q-2a_{q-1})(t-q-d)2^{t-q-d-1}
+= a_{m-1}(t-m+1-d)2^{t-m-d}+\sum_{j<m-1}a_j2^{t-d-1-j}.
+\]
+Adding the term $q=d$ gives the claims.
+\end{proof}
+
+Define
+\[
+Y=S-\sum_{j<d}a_j2^{-(j+1)}=\sum_{j<d}a_j\bigl(1-2^{-(j+1)}\bigr)\ \ge\ \tfrac12 a_0,
+\]
+so that $S\,2^{t-d}-W'_t=2^{t-d}Y$.
+
+\begin{proposition}[main term]\label{prop:main}
+Let $d\ge 1$ and $t\ge 2d+1$. Then
+\[
+4^d\,\bigl|K_t-2^{t-d}Y\bigr|\le 5\,S\,t^2\,2^t .
+\]
+\end{proposition}
+
+\begin{proof}
+By Proposition~\ref{prop:exact}, $K_t=\sum_{q\le d}Q_q c_{t-q}$. Write
+$c=\mu+(c-\mu)$. Since $t-q\ge d+1$ for all $q\le d$, Lemma~\ref{lem:tele}
+gives
+\[
+\sum_{q\le d}Q_q\mu_{t-q}=2^{t-d}Y-(t-2d)S2^{t-2d-1}.
+\]
+We have $\sum_q|Q_q|\le 4S$, because $|a_q-2a_{q-1}|\le a_q+2a_{q-1}$ and
+$|S-2a_{d-1}|\le S$. By Lemma~\ref{lem:c},
+$4^d\bigl|\sum_q Q_q(c_{t-q}-\mu_{t-q})\bigr|\le 4S\,t^2 2^t$, and
+$4^d(t-2d)S2^{t-2d-1}=(t-2d)S2^{t-1}\le S\,t^2 2^t$.
+\end{proof}
+
+\begin{corollary}\label{cor:rel}
+Let $S\le S_0$, $2d+1\le t<9d$ and put $\delta=810\,S_0\,d^2\,2^{-d}$. Then
+$|K_t-2^{t-d}Y|\le \delta\cdot 2^{t-d}Y$.
+\end{corollary}
+
+\begin{proof}
+Divide Proposition~\ref{prop:main} by $4^d$, use $2^t=2^{t-d}2^d$, $t^2<81d^2$
+and $Y\ge 1/2$.
+\end{proof}
+
+\begin{remark}
+On $400$ random sparse digit strings ($8\le d\le 40$, at most $4$ nonzero
+digits, $2d+1\le t<9d$), the largest value of $|K_t/(2^{t-d}Y)-1|\cdot 2^d/d^2$
+was $0.42$; the constant $810$ is generous.
+\end{remark}
+
+\section{Proof of the main theorem}\label{sec:proof}
+
+Throughout, $N=\sum_{j<d}a_j10^{d-1-j}$ is a $d$-digit number with digits
+$a_j\le 9$, $a_0\ge 1$, $\cnt(a)\le k$, and $K_t=N$.
+
+\subsection{Truncations and linear forms}
+For a \emph{cutoff} $P\ge 1$ put
+\[
+X_P=\sum_{j<P}a_j10^{-j},\qquad Y_P=S-\sum_{j<P}a_j2^{-(j+1)},
+\]
+\[
+\Lambda(P)=(d-1)\log 10-(t-d)\log 2+\log\frac{X_P}{Y_P}.
+\]
+Then $N=10^{d-1}X_d$ and $Y_d=Y$. Truncating at a position rather than after
+a given number of nonzero digits makes the induction below simpler; the two
+are equivalent because truncation does not change $X_P,Y_P$ across a run of
+zero digits.
+
+\begin{lemma}[tails]\label{lem:tails}
+Let $1\le P\le p\le d$ and suppose $a_j=0$ for $P\le j<p$. Then
+$X_P\ge 1$, $Y_P\ge \frac12$, and
+\[
+0\le X_d-X_P\le 10\cdot 10^{-p},\qquad 0\le Y_P-Y_d\le 9\cdot 2^{-p}.
+\]
+Moreover $X_d<10$.
+\end{lemma}
+
+\begin{proof}
+The zero digits drop out, and the remaining tails are bounded by geometric
+series: $\sum_{j\ge p}9\cdot 10^{-j}=10\cdot 10^{-p}$ and
+$\sum_{j\ge p}9\cdot 2^{-(j+1)}=9\cdot 2^{-p}$. Also $X_P\ge a_0\ge 1$ and
+$Y_P\ge S-\frac12\sum_{j<P}a_j\ge\frac12 S\ge\frac12$.
+\end{proof}
+
+\begin{lemma}[perturbation]\label{lem:pert}
+Under the hypotheses of Lemma~\ref{lem:tails},
+$|\Lambda(P)-\Lambda(d)|\le 28\cdot 2^{-p}$.
+\end{lemma}
+
+\begin{proof}
+$\Lambda(d)-\Lambda(P)=\log(X_d/X_P)+\log(Y_P/Y_d)$, both terms are
+non-negative, and $\log x\le x-1$ gives the bounds $10\cdot10^{-p}$ and
+$2\cdot 9\cdot2^{-p}$.
+\end{proof}
+
+\begin{lemma}\label{lem:full}
+If $d\le t$, $\delta\le\frac12$ and $|10^{d-1}X_d-2^{t-d}Y_d|\le\delta\,2^{t-d}Y_d$, then
+$|\Lambda(d)|\le 2\delta$.
+\end{lemma}
+
+\begin{proof}
+$\Lambda(d)=\log r$ with $r=10^{d-1}X_d/(2^{t-d}Y_d)$ and $|r-1|\le\delta$;
+use $1-r^{-1}\le\log r\le r-1$.
+\end{proof}
+
+\begin{lemma}[non-vanishing]\label{lem:nonvan}
+Let $1\le P\le d$ and $P\le t-d$. If $\Lambda(P)=0$ then $5^{d-P}\le S\,2^P$.
+\end{lemma}
+
+\begin{proof}
+Put $A=\sum_{j<P}a_j10^{P-1-j}$ and $B=S2^P-\sum_{j<P}a_j2^{P-1-j}$. These are
+integers, $2^{P-1}\le B\le S2^P$, and
+$10^{d-1}X_P=10^{d-P}A$, $2^{t-d}Y_P=2^{t-d-P}B$. The exponent $t-d-P$ is
+non-negative by hypothesis; in our application $t\ge 2d+1$, so
+$t-d\ge d+1>P$. If $\Lambda(P)=0$, then
+$5^{d-P}2^{d-P}A=2^{t-d-P}B$, so $5^{d-P}\mid B$ and $5^{d-P}\le B$.
+\end{proof}
+
+\subsection{Matveev's theorem}
+For a rational number $x=u/v$ in lowest terms, $h(x)=\log\max(|u|,v)$.
+
+\begin{theorem}[Matveev \cite{Matveev,BMS}, case $K=\mathbb{Q}$]\label{thm:matveev}
+Let $\alpha_1,\dots,\alpha_n$ be positive rationals and $b_1,\dots,b_n$ integers,
+and suppose $\Gamma=\alpha_1^{b_1}\cdots\alpha_n^{b_n}-1\ne 0$. If
+$B\ge\max|b_j|$ and $A_j\ge\max\bigl(h(\alpha_j),|\log\alpha_j|,0.16\bigr)$, then
+\[
+\log|\Gamma|>-1.4\cdot 30^{n+3}\,n^{4.5}\,(1+\log B)\,A_1\cdots A_n .
+\]
+\end{theorem}
+
+This is Matveev's theorem for real algebraic numbers in a real field $K$ of
+degree $D$, specialised to $K=\mathbb{Q}$, where the factor
+$D^2(1+\log D)$ equals $1$. In the formalization this statement is the only
+added axiom; there it additionally assumes $\alpha_j\ne1$ and $b_j\ne0$, which
+only weakens it.
+
+\begin{corollary}[additive form]\label{cor:add}
+Under the hypotheses of Theorem~\ref{thm:matveev}, with $\alpha_j\ne 1$ and
+$b_j\ne 0$, if $\Lambda=\sum b_j\log\alpha_j\ne0$ then
+$\log|\Lambda|>-1.4\cdot 30^{n+3}n^{4.5}(1+\log B)A_1\cdots A_n-\log 2$.
+\end{corollary}
+
+\begin{proof}
+$\Gamma=e^\Lambda-1\ne0$. If $|\Lambda|\le1$ then $|\Gamma|\le 2|\Lambda|$, so
+$\log|\Lambda|\ge\log|\Gamma|-\log 2$. If $|\Lambda|>1$ then
+$\log|\Lambda|>0$, and the right-hand side is negative because $B\ge|b_j|\ge1$.
+\end{proof}
+
+\begin{lemma}\label{lem:lower}
+Let $1\le P\le d$, $d\ge 2$, $d+1\le t<9d$, $S\le S_0$, and $\Lambda(P)\ne 0$. Then
+\[
+\log|\Lambda(P)|>-C_3\,(1+\log 9d)\,A_3(P),\qquad
+A_3(P)=(P+1)\log 20+\log S_0,
+\]
+where $C_3=2\cdot 1.4\cdot 30^6\cdot 3^{4.5}\cdot\log 10\cdot\log 2<4.6\times10^{11}$.
+\end{lemma}
+
+\begin{proof}
+Here $X_P/Y_P=2^PA/(10^{P-1}B)$ with $A\le 10^P$ and $B\le S_02^P$, so
+$h(X_P/Y_P)\le P\log 20+\log S_0$. Also $1\le X_P\le 10$ and
+$\frac12\le Y_P\le S_0$ give $|\log(X_P/Y_P)|\le\log 20+\log S_0$. The
+coefficients $b=(d-1,-(t-d),1)$ are nonzero because $d\ge2$ and $t>d$, and
+$|b_j|\le 9d=:B$.
+
+If $X_P/Y_P\ne1$, apply Corollary~\ref{cor:add} with $n=3$ and
+\[
+(\alpha_j)=(10,\,2,\,X_P/Y_P),\qquad (A_j)=(\log 10,\,\log 2,\,A_3(P)).
+\]
+This gives
+$\log|\Lambda(P)|>-M-\log2$ with $M=\frac12C_3(1+\log9d)A_3(P)\ge1$, hence
+$\log|\Lambda(P)|>-2M$.
+
+If $X_P/Y_P=1$ (the case raised in review), then
+$\Lambda(P)=(d-1)\log10-(t-d)\log 2$ is a form in two logarithms. Corollary
+\ref{cor:add} with $n=2$ gives the bound with the constant
+$1.4\cdot30^5\cdot2^{4.5}\log10\log2\,(1+\log 9d)$, which is at most $M$
+because $A_3(P)\ge1$. Again $\log|\Lambda(P)|>-2M$.
+\end{proof}
+
+\subsection{Induction over cutoffs}
+Put $L=C_3(1+\log 9d)$ and
+\[
+\nu(P)=\max\Bigl(P+1,\ \Bigl\lceil\frac{\log 56+L\,A_3(P)}{\log 2}\Bigr\rceil+1\Bigr),
+\qquad P_0=1,\quad P_{i+1}=\nu(P_i).
+\]
+
+\begin{lemma}[step]\label{lem:step}
+Let $1\le P\le d$, $d\ge2$, $2d\le t<9d$, $S\le S_0$, $S_02^P<5^{d-P}$,
+$|\Lambda(d)|\le 2\delta$ and $2\delta\le\frac12 e^{-LA_3(P)}$. If $p$ is the
+first index $\ge P$ with $a_p\ne 0$, and $p<d$, then $p<\nu(P)$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:nonvan}, $\Lambda(P)\ne0$, so Lemma~\ref{lem:lower} gives
+$|\Lambda(P)|>e^{-LA_3(P)}$. Lemma~\ref{lem:pert} gives
+$|\Lambda(P)|\le 28\cdot 2^{-p}+2\delta$. Hence
+$\frac12e^{-LA_3(P)}<28\cdot 2^{-p}$, that is,
+$p\log 2<\log 56+LA_3(P)$.
+\end{proof}
+
+\begin{lemma}[conclusion]\label{lem:final}
+Under the hypotheses of Lemma~\ref{lem:step} with $2\delta$ replaced by
+$28\cdot 2^{-d}+2\delta\le\frac12e^{-LA_3(P)}$, it is impossible that
+$a_j=0$ for all $P\le j<d$.
+\end{lemma}
+
+\begin{proof}
+Otherwise Lemma~\ref{lem:pert} with $p=d$ gives
+$e^{-LA_3(P)}<|\Lambda(P)|\le 28\cdot2^{-d}+2\delta$.
+\end{proof}
+
+\begin{proposition}\label{prop:induction}
+Assume $2d\le t<9d$, $S\le S_0$, $\cnt(a)\le k$, $|\Lambda(d)|\le 2\delta$,
+and, for $P=P_k$: $P\le d$, $S_02^P<5^{d-P}$ and
+$28\cdot 2^{-d}+2\delta\le\frac12 e^{-LA_3(P)}$. Then we have a contradiction.
+\end{proposition}
+
+\begin{proof}
+The conditions at $P_k$ imply the same conditions at every $P_i$, $i\le k$,
+because $P_i\le P_k$ and $A_3$ is increasing. We show by induction on $i\le k$
+that either $a_j=0$ for all $P_i\le j<d$, or at least $i+1$ nonzero digits lie
+below $P_i$. For $i=0$ the digit $a_0$ is nonzero. If the tail after
+$P_{i+1}$ is not zero, then neither is the tail after $P_i$, so at least
+$i+1$ nonzero digits lie below $P_i$. By Lemma~\ref{lem:step}, the first
+nonzero digit after $P_i$ lies below $P_{i+1}$, which gives $i+2$ nonzero
+digits below $P_{i+1}$. At $i=k$ the second alternative contradicts
+$\cnt(a)\le k$, and the first contradicts Lemma~\ref{lem:final}.
+\end{proof}
+
+\subsection{Asymptotics}
+Let $\ell=1+\log 9d$, $c_A=\log 20+\log S_0$,
+$K_1=(\log 56+C_3c_A)/\log 2$ and $K_2=K_1+4$.
+
+\begin{lemma}\label{lem:cutgrowth}
+For $d\ge 1$ and all $i$, $P_i+1\le 2(K_2\ell)^i$.
+\end{lemma}
+
+\begin{proof}
+$A_3(P)\le(P+1)c_A$ and $\ell\ge1$ give
+$\nu(P)+1\le K_2\,\ell\,(P+1)$.
+\end{proof}
+
+\begin{proposition}\label{prop:asym}
+For each $k\ge 1$ there is an effective $D(k)$ such that for all $d\ge D(k)$:
+$d\ge2$, $P_k\le d$, $S_02^{P_k}<5^{d-P_k}$,
+$28\cdot 2^{-d}+2\delta\le\frac12e^{-LA_3(P_k)}$, $\delta\le\frac12$, and
+$S_0\,2^{d+1}<10^{d-1}$, where $\delta=810S_0d^22^{-d}$ and $S_0=9k$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:cutgrowth} and $LA_3(P_k)\le C_3c_A\,\ell\,(P_k+1)$, each
+condition follows from an inequality of the form $C\ell^{k+2}\le d$ with an
+explicit $C=C(k)$. Since $(\log d)^{k+2}=o(d)$, such an inequality holds for
+all large $d$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $d\ge D(\max(k,1))$ and suppose $K_t=N$. Then $10^{d-1}\le N<10^d$ by
+Lemma~\ref{lem:tails}. If $t<d$ then $K_t=a_t\le 9<N$; so $t\ge d$, and
+$t<9d$ by Lemma~\ref{lem:range}. If $t\le 2d$, Lemma~\ref{lem:range} gives
+$10^{d-1}\le N\le S\,2^{t-d}\le S_02^{d}$, contradicting
+$S_02^{d+1}<10^{d-1}$; so $t\ge 2d+1$. Corollary~\ref{cor:rel} and
+Lemma~\ref{lem:full} give $|\Lambda(d)|\le 2\delta$, and
+Proposition~\ref{prop:induction} gives a contradiction.
+\end{proof}
+
+\section{Formal verification in Lean 4}\label{sec:lean}
+
+Every result in Sections~2--4 has been formalized in Lean~4 \cite{Lean4} with
+Mathlib \cite{Mathlib}, in about 1{,}770 lines with no \texttt{sorry}. The
+final theorem is
+\begin{verbatim}
+theorem main_digits (k : ℕ) : ∃ D : ℕ, ∀ d : ℕ, D ≤ d →
+  ∀ a : ℕ → ℕ, (∀ j, a j ≤ 9) → 1 ≤ a 0 → cnt a d ≤ k →
+  ∀ t, keith d a t ≠ ∑ j ∈ range d, a j * 10 ^ (d - 1 - j)
+\end{verbatim}
+and \texttt{\#print axioms} reports
+\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} (the standard
+axioms of Lean) and \texttt{SparseKeith.matveev}. The last is
+Theorem~\ref{thm:matveev} in its multiplicative form, for positive rationals,
+with the extra hypotheses $\alpha_j\ne1$ and $b_j\ne0$; it is stated as an
+axiom because Matveev's theorem is not in Mathlib. The additive form used in
+the proof (Corollary~\ref{cor:add}) is derived from it inside Lean. The formal result is therefore conditional on
+Theorem~\ref{thm:matveev} being correctly stated. A misstated axiom could make
+the development inconsistent, so its statement should be checked by a reader
+against \cite{Matveev,BMS}.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Result & Lean file / declaration\\
+\midrule
+Lemma \ref{lem:rec} & \texttt{CoreKeith}: \texttt{keith\_rec}\\
+Proposition \ref{prop:exact} & \texttt{Exact}: \texttt{keith\_exact}\\
+Lemma \ref{lem:range} & \texttt{Bounds}: \texttt{keith\_upper}, \texttt{keith\_lower}, \texttt{m\_lt}\\
+Lemma \ref{lem:c} & \texttt{CBounds}: \texttt{cc\_deficit}, \texttt{cc\_second\_order}\\
+Lemma \ref{lem:tele} & \texttt{MainTerm}: \texttt{sumA}, \texttt{sumB}\\
+Proposition \ref{prop:main} & \texttt{Prop33}: \texttt{prop33}\\
+Lemmas \ref{lem:tails}--\ref{lem:full} & \texttt{Sec4a}, \texttt{Sec4b}\\
+Lemma \ref{lem:nonvan} & \texttt{Sec4c}: \texttt{lam\_ne\_zero}\\
+Theorem \ref{thm:matveev} & \texttt{Sec4d}: \texttt{matveev} (axiom)\\
+Corollary \ref{cor:add} & \texttt{Sec4d}: \texttt{matveev\_add}\\
+Lemma \ref{lem:lower} & \texttt{Sec4e}: \texttt{lam\_lower}\\
+Lemmas \ref{lem:step}--\ref{lem:final}, Prop.~\ref{prop:induction} & \texttt{Sec4f}: \texttt{step}, \texttt{final}, \texttt{no\_sparse}\\
+Lemma \ref{lem:cutgrowth}, Prop.~\ref{prop:asym} & \texttt{Sec4g}, \texttt{Sec4h}: \texttt{asymptotics}\\
+Theorem \ref{thm:main} & \texttt{Main}: \texttt{main\_digits}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The formal statement quantifies over digit functions $a$. The routine step
+from a natural number $N$ to its decimal digit list (via \texttt{Nat.digits})
+has not been formalized.
+
+\section{Computations}
+
+Up to $45$ digits, the only Keith numbers with at most $3$ nonzero digits are
+the two- and three-digit Keith numbers and $1104$, $2208$, $2580$, $7909$.
+Up to $22$ digits, those with at most $4$ nonzero digits are, in addition,
+$1537$, $3684$, $4788$, $7385$, $7647$ and $55604$. These searches use the
+fact that $K_m=N$ is an integer linear equation in the digits; fixing the
+positions of the nonzero digits leaves at most $k$ unknowns. For unrestricted
+digits, meet-in-the-middle on the same equations finds all Keith numbers with
+$d\le 14$ at cost of order $10^{d/2}$; the counts agree with OEIS A050235.
+The numerical evidence suggests that the true $D(k)$ is far smaller than the
+bound given by the proof.
+
+\section{Concluding remarks}
+
+\begin{itemize}
+\item \emph{Complete determination.} The bound $D(k)$ from the proof is very
+large. Baker--Davenport reduction should allow a complete list of Keith
+numbers with at most $2$ or $3$ nonzero digits; the computations above
+suggest the lists given in Section~6.
+\item \emph{Other bases.} The base enters the non-vanishing argument
+(Lemma~\ref{lem:nonvan}) only through the odd prime factor $5$ of $10$. The
+argument should extend to any base with an odd prime factor. In bases that are
+powers of $2$ the argument fails, consistently with the existence of infinite
+families of binary Keith numbers.
+\item \emph{Infinitude.} Whether there are infinitely many Keith numbers
+remains open. Theorem~\ref{thm:main} shows that if there are, almost all of
+them have many nonzero digits.
+\end{itemize}
+
+\section*{Use of AI tools}
+
+This work was carried out by the author in a single extended conversation
+with Claude (Anthropic; model Claude Opus 5.5) on December 15, 2026, followed
+by an external review of the draft by Gemini (Google). We describe the
+division of labour so that readers can weigh the work accordingly.
+
+\emph{Role of the author.} The author chose the problem (whether there are
+infinitely many Keith numbers), repeatedly asked the assistant to look for a
+new approach rather than accept the problem as open, and required each claim
+to be checked: first by numerical experiment, then by a written proof, then
+by a Lean formalization. The author decided the scope, the publication format
+and the use of a pen name, and enabled the network access needed to install
+Lean and Mathlib.
+
+\emph{Role of Claude.} Claude searched the literature, wrote and ran the
+Python experiments, proposed the restriction to sparse digit strings after
+experiments showed no structured infinite families, found the exact formula
+and the reduction to linear forms in $\log 2$ and $\log 10$, drafted the
+proof and this paper, and wrote the Lean formalization. The formalization was
+developed iteratively against the Lean compiler; several constants in an
+earlier draft (for example $t\le 6d$) were changed to the versions proved in
+Lean (for example $t<9d$), and the induction was restructured around cutoff
+positions.
+
+\emph{Role of Gemini.} An external review by Gemini pointed out the case
+$\alpha_3=1$ in Matveev's theorem (now treated as a separate case in
+Lemma~\ref{lem:lower}), asked for explicit conditions on $d$ and
+for a remark on the integrality of $2^{t-d-P}$, flagged typesetting errors,
+and requested complete bibliographic data for \cite{BGL}. These points are
+addressed in this version.
+
+\emph{Checking the axiom.} At the author's request, Claude compared the
+axiom with the statement of Matveev's theorem as quoted in the literature.
+The first version of the axiom was stated for the additive form
+$\sum b_j\log\alpha_j$, whereas the standard statement \cite{BMS} concerns
+$\prod\alpha_j^{b_j}-1$. The axiom was therefore restated in the standard
+multiplicative form, with extra hypotheses that only weaken it, and the
+additive form is now derived in Lean (Corollary~\ref{cor:add}); the constant
+$C_3$ was doubled to absorb the resulting $\log 2$ and the degenerate case
+$X_P/Y_P=1$. The comparison was made with secondary sources quoting Matveev's
+theorem, not with the original paper.
+
+\emph{Verification.} The author has not independently checked every step by
+hand. The correctness of the argument rests on the Lean formalization,
+conditional on the axiom for Matveev's theorem, together with the reader's
+check of that axiom and of the definitions in the Lean files. A quick
+literature search found no earlier proof of Theorem~\ref{thm:main}; novelty
+is not guaranteed.
+
+\begin{thebibliography}{9}
+\bibitem{BGL} J.~J.~Bravo, S.~Guzm\'an, F.~Luca, Repdigit Keith numbers,
+\emph{Lithuanian Math.\ J.} \textbf{53}(2) (2013), 143--148.
+\bibitem{BMS} Y.~Bugeaud, M.~Mignotte, S.~Siksek, Classical and modular
+approaches to exponential Diophantine equations I. Fibonacci and Lucas perfect
+powers, \emph{Ann.\ of Math.} \textbf{163} (2006), 969--1018.
+\bibitem{Keith} M.~Keith, Keith numbers,
+\url{https://cadaeic.net/keithnum.htm}.
+\bibitem{KL} M.~Klazar, F.~Luca, Counting Keith numbers, \emph{J.\ Integer
+Seq.} \textbf{10} (2007), Article 07.2.2.
+\bibitem{Lean4} L.~de~Moura, S.~Ullrich, The Lean 4 theorem prover and
+programming language, in: \emph{CADE-28}, LNCS 12699, Springer, 2021, 625--635.
+\bibitem{Mathlib} The mathlib Community, The Lean mathematical library, in:
+\emph{CPP 2020}, ACM, 2020, 367--381.
+\bibitem{Matveev} E.~M.~Matveev, An explicit lower bound for a homogeneous
+rational linear form in logarithms of algebraic numbers.~II, \emph{Izv.\
+Math.} \textbf{64} (2000), 1217--1269.
+\bibitem{OEIS} OEIS Foundation, The On-Line Encyclopedia of Integer
+Sequences, sequences A007629 and A050235, \url{https://oeis.org}.
+\end{thebibliography}
+
+\end{document}
