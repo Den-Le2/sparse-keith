@@ -1,10 +1,12 @@
 cff-version: 1.2.0
-message: "If you use this work, please cite it as below."
-title: "Finiteness of Keith numbers with few nonzero digits"
+message: "If you use this work, please cite the paper below."
+title: "Sparse Keith numbers: Lean 4 formalization and search code"
+type: software
 authors:
   - family-names: Lee
     given-names: Dennis
-version: 1.0.0
+version: 1.0.1
+doi: 10.5281/zenodo.25234953
 date-released: 2026-12-15
 license: MIT
 repository-code: "https://github.com/Den-Le2/sparse-keith"
@@ -15,8 +17,18 @@ keywords:
   - Lean 4
   - formal verification
 abstract: >-
-  For every fixed k there are only finitely many base-10 Keith numbers with at
-  most k nonzero digits. The proof uses an exact generating-function formula
-  for the Keith sequence, linear forms in log 2 and log 10, and Matveev's
-  theorem. The argument is formalized in Lean 4 with Mathlib, with Matveev's
-  theorem as the only added axiom.
+  Lean 4 / Mathlib formalization and Python search code for the preprint
+  "Finiteness of Keith numbers with few nonzero digits". The main theorem is
+  proved in Lean with Matveev's theorem as the only added axiom.
+preferred-citation:
+  type: article
+  status: preprint
+  title: "Finiteness of Keith numbers with few nonzero digits"
+  authors:
+    - family-names: Lee
+      given-names: Dennis
+  year: 2026
+  publisher:
+    name: Zenodo
+  doi: 10.5281/zenodo.25235108
+  url: "https://doi.org/10.5281/zenodo.25235108"
