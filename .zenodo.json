@@ -1,0 +1,12 @@
+{
+  "title": "Sparse Keith numbers: Lean 4 formalization and search code",
+  "upload_type": "software",
+  "creators": [
+    { "name": "Lee, Dennis" }
+  ],
+  "description": "Lean 4 / Mathlib formalization and Python search code accompanying the preprint 'Finiteness of Keith numbers with few nonzero digits'. The main Lean theorem (main_digits) states that for each k, no Keith number with sufficiently many digits has at most k nonzero digits. It depends only on Lean's standard axioms and one added axiom stating Matveev's lower bound for linear forms in logarithms (rational case). The work was produced with substantial assistance from the AI system Claude (Anthropic); see AI_USAGE.md.",
+  "license": "mit",
+  "keywords": ["Keith numbers", "linear forms in logarithms", "Matveev", "Lean 4", "Mathlib", "formal verification"],
+  "version": "1.0.0",
+  "language": "eng"
+}
