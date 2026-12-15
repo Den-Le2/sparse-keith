@@ -1,6 +1,8 @@
 # Finiteness of Keith numbers with few nonzero digits
 
-[![Lean build](https://github.com/Den-Le2/sparse-keith/actions/workflows/lean.yml/badge.svg)](https://github.com/YOUR-GITHUB-USERNAME/sparse-keith/actions/workflows/lean.yml)
+[![Lean build](https://github.com/Den-Le2/sparse-keith/actions/workflows/lean.yml/badge.svg)](https://github.com/Den-Le2/sparse-keith/actions/workflows/lean.yml)
+[![Paper DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25235108.svg)](https://doi.org/10.5281/zenodo.25235108)
+[![Software DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25234953.svg)](https://doi.org/10.5281/zenodo.25234953)
 
 **Author:** Dennis Lee · **Paper:** [`paper/sparse-keith.pdf`](paper/sparse-keith.pdf) · **Licenses:** code MIT, paper CC BY 4.0
 
@@ -93,4 +95,22 @@ and the section "Use of AI tools" in the paper.
 
 ## Citation
 
-See [`CITATION.cff`](CITATION.cff). DOIs will be added after the Zenodo release.
+Paper (preprint): Dennis Lee, *Finiteness of Keith numbers with few nonzero digits*,
+Zenodo, 2026. DOI [10.5281/zenodo.25235108](https://doi.org/10.5281/zenodo.25235108)
+(all versions: [10.5281/zenodo.25235107](https://doi.org/10.5281/zenodo.25235107)).
+
+Software (this repository, v1.0.1): DOI
+[10.5281/zenodo.25234953](https://doi.org/10.5281/zenodo.25234953).
+
+```bibtex
+@misc{lee2026sparsekeith,
+  author = {Lee, Dennis},
+  title  = {Finiteness of Keith numbers with few nonzero digits},
+  year   = {2026},
+  publisher = {Zenodo},
+  doi    = {10.5281/zenodo.25235108},
+  note   = {Preprint}
+}
+```
+
+See also [`CITATION.cff`](CITATION.cff).
